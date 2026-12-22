@@ -24,8 +24,8 @@
     --magenta-dim: rgba(255, 46, 166, .45);
     --amber: #ffb300;
     --accent: #00f0ff;
-    --wall: #ded2a5;
-    --wall-edge: #8a7f5e;
+    --wall: #00f0ff;
+    --wall-edge: #b8fbff;
     --ok: #00f0ff;
     --her-ring: #c96f3f;
     --card: #12122a;
@@ -83,8 +83,9 @@
     grid-template-columns: repeat(11, 1fr);
     grid-template-rows: repeat(14, 1fr);
   }
-  .cell { border: 1px solid transparent; }
-  .cell.ok { background: rgba(0, 240, 255, .16); cursor: pointer; }
+  .cell { border: 1px solid rgba(0, 0, 0, .5); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .14); }
+  .cell.ok { background: rgba(255, 179, 0, .45); cursor: pointer;
+    box-shadow: inset 0 0 0 2px rgba(255, 179, 0, .95), 0 0 12px rgba(255, 179, 0, .55); }
   .cell.goal-p { background: rgba(0, 240, 255, .13); }
   .cell.goal-h { background: rgba(255, 46, 166, .13); }
   .wall-slot { position: absolute; z-index: 3; cursor: pointer; pointer-events: none; }
@@ -93,16 +94,17 @@
   .wall-slot.armed { background: rgba(0, 240, 255, .85); border-radius: 3px; }
   .wall { position: absolute; z-index: 4; background: var(--wall);
     border: 1px solid var(--wall-edge); border-radius: 3px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255,255,255,.5); pointer-events: none; }
-  .wall.ghost { opacity: .85; border: 2px dashed var(--ok); box-shadow: 0 0 10px rgba(0, 240, 255, .4); cursor: pointer; pointer-events: auto; background: transparent; }
-  .cell.ghost { background: rgba(0, 240, 255, .22); box-shadow: inset 0 0 0 2px rgba(0, 240, 255, .65); }
+    box-shadow: 0 0 12px rgba(0, 240, 255, .95), 0 0 24px rgba(0, 240, 255, .45),
+      inset 0 0 6px rgba(255, 255, 255, .9), 0 2px 4px rgba(0, 0, 0, .5); pointer-events: none; }
+  .wall.ghost { opacity: .9; border: 2px dashed var(--ok); box-shadow: 0 0 12px rgba(0, 240, 255, .6); cursor: pointer; pointer-events: auto; background: rgba(0, 240, 255, .12); }
+  .cell.ghost { background: rgba(255, 179, 0, .35); box-shadow: inset 0 0 0 2px rgba(255, 179, 0, .9); }
   .pawn {
-    position: absolute; z-index: 5; width: 11%; height: 10%;
+    position: absolute; z-index: 5; width: 12%; height: 10%;
     transform: translate(-50%, -72%);
     transition: left .28s ease, top .28s ease;
     pointer-events: none;
   }
-  .pawn img { width: 100%; height: 100%; object-fit: contain; display: block;
+  .pawn img { height: 100%; width: auto; max-width: 100%; display: block; margin: 0 auto;
     filter: drop-shadow(0 3px 3px rgba(0,0,0,.55)); }
 
   /* --- bottom switch --- */
