@@ -7,11 +7,11 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script id="logic-src" src="./logic.js"></script>
 <style>
-  /* Cyberpunk / neon (user's pick, 2026-12-22, rated the room 4/10):
-   * near-black background, neon cyan = the player, neon magenta = her,
-   * neon amber = the active state. Her cat figure stays terracotta
-   * #c96f3f, with a magenta glow ring so it reads as hers. The grid
-   * and the glow are deliberately dim — no eye strain. */
+  /* User's board (2026-12-22): his cyberpunk metal panel image, 11x7,
+   * stacked twice, top half mirrored — an exact 11x14 board whose own
+   * grid IS the grid. The code grid is invisible (only the tap targets
+   * and the move/goal highlights remain). Pawns are the standing
+   * figurine cutouts (cat-cut.png / player-cut.png), base on the cell. */
   :root {
     --page-bg: #0a0a12;
     --page-text: #e6f7ff;
@@ -24,8 +24,8 @@
     --magenta-dim: rgba(255, 46, 166, .45);
     --amber: #ffb300;
     --accent: #00f0ff;
-    --wall: #aef7ff;
-    --wall-edge: #00c8e0;
+    --wall: #ded2a5;
+    --wall-edge: #8a7f5e;
     --ok: #00f0ff;
     --her-ring: #c96f3f;
     --card: #12122a;
@@ -73,6 +73,8 @@
     position: relative; width: 100%; aspect-ratio: 11 / 14;
     border-radius: 10px; overflow: hidden;
     background-color: var(--board-bg);
+    background-image: url(./board-cyberpunk-user.jpg);
+    background-size: 100% 100%;
     border: 1px solid rgba(0, 240, 255, .18);
     box-shadow: 0 0 18px rgba(0, 240, 255, .10), 0 4px 18px rgba(0, 0, 0, .5);
   }
@@ -81,7 +83,7 @@
     grid-template-columns: repeat(11, 1fr);
     grid-template-rows: repeat(14, 1fr);
   }
-  .cell { border: 1px solid var(--grid); }
+  .cell { border: 1px solid transparent; }
   .cell.ok { background: rgba(0, 240, 255, .16); cursor: pointer; }
   .cell.goal-p { background: rgba(0, 240, 255, .13); }
   .cell.goal-h { background: rgba(255, 46, 166, .13); }
@@ -91,22 +93,17 @@
   .wall-slot.armed { background: rgba(0, 240, 255, .85); border-radius: 3px; }
   .wall { position: absolute; z-index: 4; background: var(--wall);
     border: 1px solid var(--wall-edge); border-radius: 3px;
-    box-shadow: 0 0 8px rgba(0, 240, 255, .55), 0 2px 4px rgba(0, 0, 0, .4); pointer-events: none; }
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255,255,255,.5); pointer-events: none; }
   .wall.ghost { opacity: .85; border: 2px dashed var(--ok); box-shadow: 0 0 10px rgba(0, 240, 255, .4); cursor: pointer; pointer-events: auto; background: transparent; }
   .cell.ghost { background: rgba(0, 240, 255, .22); box-shadow: inset 0 0 0 2px rgba(0, 240, 255, .65); }
   .pawn {
-    position: absolute; z-index: 5; width: 8.2%; aspect-ratio: 1;
-    transform: translate(-50%, -50%);
+    position: absolute; z-index: 5; width: 11%; height: 10%;
+    transform: translate(-50%, -72%);
     transition: left .28s ease, top .28s ease;
-    border-radius: 50%; pointer-events: none;
+    pointer-events: none;
   }
-  .pawn.her { background: #1a0f1e; border: 2px solid var(--her-ring);
-    box-shadow: 0 0 10px rgba(255, 46, 166, .7), 0 2px 6px rgba(0,0,0,.5);
-    display: flex; align-items: center; justify-content: center; }
-  .pawn.her svg { width: 80%; height: 80%; display: block; }
-  .pawn.me { background: var(--cyan); border: 2px solid #b8fbff;
-    box-shadow: 0 0 10px rgba(0, 240, 255, .7), 0 2px 6px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; }
-  .pawn.me svg { width: 62%; height: 62%; fill: #062a33; }
+  .pawn img { width: 100%; height: 100%; object-fit: contain; display: block;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.55)); }
 
   /* --- bottom switch --- */
   #switch { width: 100%; max-width: 420px; display: flex; gap: 8px; margin-top: 10px; }
@@ -364,10 +361,10 @@
   }
   var herPawn = document.createElement('div');
   herPawn.className = 'pawn her';
-  herPawn.innerHTML = '<svg viewBox="0 0 24 24"><use href="#cat-fig"/></svg>';
+  herPawn.innerHTML = '<img src="./cat-cut.png" alt="">';
   var myPawn = document.createElement('div');
   myPawn.className = 'pawn me';
-  myPawn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3c0 1.2-.7 2.2-1.7 2.7.8.5 1.7 1.4 1.7 2.8 0 1.9-1.6 3.5-3 3.5s-3-1.6-3-3.5c0-1.4.9-2.3 1.7-2.8C9.7 7.2 9 6.2 9 5a3 3 0 0 1 3-3zm-6 15c0-2 3-3 6-3s6 1 6 3v3H6v-3z"/></svg>';
+  myPawn.innerHTML = '<img src="./player-cut.png" alt="">';
   pawnsEl.appendChild(herPawn);
   pawnsEl.appendChild(myPawn);
   var ghostEl = document.createElement('div');
