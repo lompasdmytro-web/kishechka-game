@@ -1008,14 +1008,24 @@
   });
   paintSoundBtn();
   /* Theme music: start on the first user gesture (autoplay is
-     blocked before one), loop while the game is open, follow mute. */
+     blocked before one), loop while the game is open, follow mute.
+     The track starts at ~10 s, not 0 (the intro is quiet).
+     Fixes: if the first play() fails because the 3.1 MB file is not
+     buffered yet, retry when it can play; when the tab / Web App is
+     backgrounded the WebView pauses the audio, so resume it when
+     the page becomes visible again. */
   var musicStarted = false;
+  var musicSeeked = false;
   function applyMusic() {
     var a = $('theme-music');
     if (!a) return;
     a.volume = musicVol;
     if (muted) { try { a.pause(); } catch (e) {} return; }
     if (!musicStarted) return;
+    if (!musicSeeked) {
+      musicSeeked = true;
+      try { a.currentTime = 10; } catch (e) {}
+    }
     try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   }
   function startMusicOnce() {
@@ -1025,6 +1035,30 @@
   }
   ['pointerdown', 'touchstart', 'click'].forEach(function (ev) {
     document.addEventListener(ev, startMusicOnce, { once: true, passive: true });
+  });
+  (function () {
+    var a = $('theme-music');
+    if (!a) return;
+    // Seek to ~10 s as soon as the metadata is known, so the first
+    // play starts there even if the gesture came before the seek.
+    a.addEventListener('loadedmetadata', function () {
+      if (!musicSeeked) {
+        musicSeeked = true;
+        try { a.currentTime = 10; } catch (e) {}
+      }
+    });
+    // If the first play() failed because the file was not buffered
+    // yet, start it as soon as it can play.
+    a.addEventListener('canplay', function () {
+      if (musicStarted && !muted) applyMusic();
+    });
+  })();
+  // Resume the music when the tab / Web App comes back to the foreground.
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && musicStarted && !muted) applyMusic();
+  });
+  window.addEventListener('pageshow', function () {
+    if (musicStarted && !muted) applyMusic();
   });
   /* Volume sliders: music and effects separately, remembered. */
   function bindSlider(id, get, set, key) {
