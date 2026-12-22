@@ -68,10 +68,11 @@
   #bubble span { line-height: 1.3; }
 
   /* --- board --- */
-  #board-wrap { width: 100%; max-width: 420px; }
+  #board-wrap { width: 100%; max-width: 420px; box-sizing: border-box;
+    padding: 22px 14px 14px; background: #0a0a12; border-radius: 16px; }
   #board {
     position: relative; width: 100%; aspect-ratio: 11 / 14;
-    border-radius: 10px; overflow: hidden;
+    border-radius: 10px; overflow: visible;
     background-color: var(--board-bg);
     background-image: url(./board-cyberpunk-user.jpg);
     background-size: 100% 100%;
