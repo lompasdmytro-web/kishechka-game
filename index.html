@@ -83,11 +83,11 @@
     grid-template-columns: repeat(11, 1fr);
     grid-template-rows: repeat(14, 1fr);
   }
-  .cell { border: 1px solid rgba(0, 0, 0, .5); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .14); }
+  .cell { border: 1px solid #000; }
   .cell.ok { background: rgba(255, 179, 0, .45); cursor: pointer;
     box-shadow: inset 0 0 0 2px rgba(255, 179, 0, .95), 0 0 12px rgba(255, 179, 0, .55); }
-  .cell.goal-p { background: rgba(0, 240, 255, .13); }
-  .cell.goal-h { background: rgba(255, 46, 166, .13); }
+  .cell.goal-p { background: rgba(0, 240, 255, .32); box-shadow: inset 0 0 0 1px rgba(0, 240, 255, .55); }
+  .cell.goal-h { background: rgba(255, 46, 166, .32); box-shadow: inset 0 0 0 1px rgba(255, 46, 166, .55); }
   .wall-slot { position: absolute; z-index: 3; cursor: pointer; pointer-events: none; }
   #board.wall-mode .wall-slot { pointer-events: auto; }
   .wall-slot.no { background: rgba(0, 0, 0, .12); }
@@ -97,14 +97,16 @@
     box-shadow: 0 0 12px rgba(0, 240, 255, .95), 0 0 24px rgba(0, 240, 255, .45),
       inset 0 0 6px rgba(255, 255, 255, .9), 0 2px 4px rgba(0, 0, 0, .5); pointer-events: none; }
   .wall.ghost { opacity: .9; border: 2px dashed var(--ok); box-shadow: 0 0 12px rgba(0, 240, 255, .6); cursor: pointer; pointer-events: auto; background: rgba(0, 240, 255, .12); }
-  .cell.ghost { background: rgba(255, 179, 0, .35); box-shadow: inset 0 0 0 2px rgba(255, 179, 0, .9); }
+  .cell.ghost { background: rgba(255, 179, 0, .08); box-shadow: inset 0 0 0 2px rgba(255, 179, 0, .9); }
+  #pawns-layer { position: absolute; inset: 0; pointer-events: none; }
   .pawn {
     position: absolute; z-index: 5; width: 12%; height: 10%;
     transform: translate(-50%, -72%);
     transition: left .28s ease, top .28s ease;
     pointer-events: none;
   }
-  .pawn img { height: 100%; width: auto; max-width: 100%; display: block; margin: 0 auto;
+  .pawn img { position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+    height: 100%; width: auto; display: block;
     filter: drop-shadow(0 3px 3px rgba(0,0,0,.55)); }
 
   /* --- bottom switch --- */
