@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Стіни — гра з Кішечкою</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script id="logic-src" src="./logic.js"></script>
+<style>
+  /* Cyberpunk / neon (user's pick, 2026-12-22, rated the room 4/10):
+   * near-black background, neon cyan = the player, neon magenta = her,
+   * neon amber = the active state. Her cat figure stays terracotta
+   * #c96f3f, with a magenta glow ring so it reads as hers. The grid
+   * and the glow are deliberately dim — no eye strain. */
+  :root {
+    --page-bg: #0a0a12;
+    --page-text: #e6f7ff;
+    --muted: #8a93b8;
+    --board-bg: #0d0d1a;
+    --grid: rgba(0, 240, 255, .09);
+    --cyan: #00f0ff;
+    --cyan-dim: rgba(0, 240, 255, .4);
+    --magenta: #ff2ea6;
+    --magenta-dim: rgba(255, 46, 166, .45);
+    --amber: #ffb300;
+    --accent: #00f0ff;
+    --wall: #aef7ff;
+    --wall-edge: #00c8e0;
+    --ok: #00f0ff;
+    --her-ring: #c96f3f;
+    --card: #12122a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 10px 14px;
+    user-select: none;
+  }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  .hidden { display: none !important; }
+
+  /* --- header --- */
+  #hud { width: 100%; max-width: 420px; display: flex; justify-content: space-between;
+    align-items: center; font-size: 14px; margin-bottom: 6px; }
+  #hud .walls { color: var(--muted); }
+  #hud .walls b { color: var(--page-text); }
+  #turn { font-weight: 600; }
+
+  /* --- her reaction bubble --- */
+  #bubble {
+    width: 100%; max-width: 420px; min-height: 38px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--magenta-dim);
+    border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 0 12px rgba(255, 46, 166, .12);
+  }
+  #bubble .cat-fig { width: 26px; height: 26px; border-radius: 50%;
+    background: #1a0f1e; border: 1.5px solid var(--her-ring); flex: none;
+    box-shadow: 0 0 8px rgba(255, 46, 166, .55); }
+  #bubble span { line-height: 1.3; }
+
+  /* --- board --- */
+  #board-wrap { width: 100%; max-width: 420px; }
+  #board {
+    position: relative; width: 100%; aspect-ratio: 11 / 14;
+    border-radius: 10px; overflow: hidden;
+    background-color: var(--board-bg);
+    border: 1px solid rgba(0, 240, 255, .18);
+    box-shadow: 0 0 18px rgba(0, 240, 255, .10), 0 4px 18px rgba(0, 0, 0, .5);
+  }
+  #cells {
+    position: absolute; inset: 0; display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    grid-template-rows: repeat(14, 1fr);
+  }
+  .cell { border: 1px solid var(--grid); }
+  .cell.ok { background: rgba(0, 240, 255, .16); cursor: pointer; }
+  .cell.goal-p { background: rgba(0, 240, 255, .13); }
+  .cell.goal-h { background: rgba(255, 46, 166, .13); }
+  .wall-slot { position: absolute; z-index: 3; cursor: pointer; pointer-events: none; }
+  #board.wall-mode .wall-slot { pointer-events: auto; }
+  .wall-slot.no { background: rgba(0, 0, 0, .12); }
+  .wall-slot.armed { background: rgba(0, 240, 255, .85); border-radius: 3px; }
+  .wall { position: absolute; z-index: 4; background: var(--wall);
+    border: 1px solid var(--wall-edge); border-radius: 3px;
+    box-shadow: 0 0 8px rgba(0, 240, 255, .55), 0 2px 4px rgba(0, 0, 0, .4); pointer-events: none; }
+  .wall.ghost { opacity: .85; border: 2px dashed var(--ok); box-shadow: 0 0 10px rgba(0, 240, 255, .4); cursor: pointer; pointer-events: auto; background: transparent; }
+  .cell.ghost { background: rgba(0, 240, 255, .22); box-shadow: inset 0 0 0 2px rgba(0, 240, 255, .65); }
+  .pawn {
+    position: absolute; z-index: 5; width: 8.2%; aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    transition: left .28s ease, top .28s ease;
+    border-radius: 50%; pointer-events: none;
+  }
+  .pawn.her { background: #1a0f1e; border: 2px solid var(--her-ring);
+    box-shadow: 0 0 10px rgba(255, 46, 166, .7), 0 2px 6px rgba(0,0,0,.5);
+    display: flex; align-items: center; justify-content: center; }
+  .pawn.her svg { width: 80%; height: 80%; display: block; }
+  .pawn.me { background: var(--cyan); border: 2px solid #b8fbff;
+    box-shadow: 0 0 10px rgba(0, 240, 255, .7), 0 2px 6px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; }
+  .pawn.me svg { width: 62%; height: 62%; fill: #062a33; }
+
+  /* --- bottom switch --- */
+  #switch { width: 100%; max-width: 420px; display: flex; gap: 8px; margin-top: 10px; }
+  #switch button {
+    flex: 1; padding: 13px 4px; font-size: 15px; border-radius: 12px;
+    border: 1px solid var(--cyan-dim); background: var(--card);
+    color: var(--page-text); cursor: pointer;
+  }
+  #switch button.active { background: var(--amber); color: #1a0e00; border-color: var(--amber); font-weight: 700;
+    box-shadow: 0 0 12px rgba(255, 179, 0, .45); }
+  #switch button.danger { flex: 0.7; }
+  #switch button.armed { background: #ff2e63; border-color: #ff2e63; color: #fff; }
+  #hint { width: 100%; max-width: 420px; color: var(--muted); font-size: 12px;
+    text-align: center; margin-top: 8px; }
+
+  /* --- result overlay --- */
+  #result {
+    position: fixed; inset: 0; background: rgba(10, 10, 18, .92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 20; text-align: center; padding: 20px;
+  }
+  #result h2 { font-size: 28px; margin: 0 0 8px; }
+  #result p { color: var(--muted); font-size: 15px; margin: 4px 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="cat-fig" viewBox="0 0 24 24">
+        <path fill="#c96f3f" d="M4.6 10.2 L6.2 2.2 L11.2 7.6 Z"/>
+        <path fill="#c96f3f" d="M19.4 10.2 L17.8 2.2 L12.8 7.6 Z"/>
+        <circle fill="#c96f3f" cx="12" cy="13.2" r="7.6"/>
+        <path fill="#2b1a08" d="M6.4 8.4 L7 4.6 L9.8 7.2 Z"/>
+        <path fill="#2b1a08" d="M17.6 8.4 L17 4.6 L14.2 7.2 Z"/>
+        <circle fill="#2b1a08" cx="9.3" cy="13" r="1.5"/>
+        <circle fill="#2b1a08" cx="14.7" cy="13" r="1.5"/>
+        <path fill="#2b1a08" d="M10.9 16.2 L13.1 16.2 L12 18 Z"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="game">
+    <div id="hud">
+      <span id="turn">Твій хід</span>
+      <span class="walls">🧱 <span id="walls">ти 15 · вона 15</span></span>
+    </div>
+    <div id="bubble"><svg class="cat-fig" viewBox="0 0 24 24"><use href="#cat-fig"/></svg><span id="bubble-text">мурр~ ну давай, ходи першим, сенпай</span></div>
+    <div id="board-wrap">
+      <div id="board">
+        <div id="cells"></div>
+        <div id="walls-layer"></div>
+        <div id="slots-layer"></div>
+        <div id="pawns-layer"></div>
+      </div>
+    </div>
+    <div id="switch">
+      <button id="btn-move" class="active">🚶 Хід</button>
+      <button id="btn-wall">🧱 Стіна</button>
+      <button id="btn-giveup" class="danger">🏳️ Здатись</button>
+    </div>
+    <div id="hint">у режимі «Хід» тисни на підсвічену клітинку, у режимі «Стіна» — на проміжок між клітинками</div>
+  </div>
+
+  <div id="result" class="hidden">
+    <h2 id="result-title"></h2>
+    <p id="result-sub"></p>
+    <p id="result-sent"></p>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+  var B = window.KishechkaBoard;
+  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+  var STR = {
+    uk: {
+      title: 'Стіни',
+      move: '🚶 Хід', wall: '🧱 Стіна', giveup: '🏳️ Здатись', sure: 'Точно?',
+      yourTurn: 'Твій хід', herTurn: 'Хід Кішечки', thinking: 'Кішечка думає…',
+      walls: 'ти {a} · вона {b}',
+      hint: 'у режимі «Хід» тисни на підсвічену клітинку. у режимі «Стіна» тисни на проміжок — покажу, де стане стіна, тисни ще раз, щоб поставити',
+      wallConfirm: 'стіна стане між цими клітинками — натисни на неї ще раз, щоб поставити',
+      win: 'Перемога! 🎉', loss: 'Кішечка виграла 😼', gaveup: 'Ти здався',
+      moves: 'ходів: {n}', sent: 'результат надіслано боту',
+      hello: 'мурр~ ну давай, ходи першим, сенпай'
+    },
+    ru: {
+      title: 'Стены',
+      move: '🚶 Ход', wall: '🧱 Стена', giveup: '🏳️ Сдаться', sure: 'Точно?',
+      yourTurn: 'Твой ход', herTurn: 'Ход Кишечки', thinking: 'Кишечка думает…',
+      walls: 'ты {a} · она {b}',
+      hint: 'в режиме «Ход» жми на подсвеченную клетку. в режиме «Стена» жми на промежуток — покажу, где встанет стена, жми ещё раз, чтобы поставить',
+      wallConfirm: 'стена встанет между этими клетками — нажми на неё ещё раз, чтобы поставить',
+      win: 'Победа! 🎉', loss: 'Кишечка выиграла 😼', gaveup: 'Ты сдался',
+      moves: 'ходов: {n}', sent: 'результат отправлен боту',
+      hello: 'мурр~ ну давай, ходи первым, сенпай'
+    },
+    en: {
+      title: 'Walls',
+      move: '🚶 Move', wall: '🧱 Wall', giveup: '🏳️ Give up', sure: 'Sure?',
+      yourTurn: 'Your move', herTurn: "Kishechka's move", thinking: 'Kishechka is thinking…',
+      walls: 'you {a} · she {b}',
+      hint: 'in Move mode tap a highlighted cell. in Wall mode tap a gap — I will show where the wall lands, tap again to place it',
+      wallConfirm: 'the wall will sit between these cells — tap it again to place it',
+      win: 'You win! 🎉', loss: 'Kishechka wins 😼', gaveup: 'You gave up',
+      moves: 'moves: {n}', sent: 'result sent to the bot',
+      hello: 'murr~ come on, you move first, senpai'
+    },
+    pl: {
+      title: 'Ściany',
+      move: '🚶 Ruch', wall: '🧱 Mur', giveup: '🏳️ Poddaj się', sure: 'Na pewno?',
+      yourTurn: 'Twój ruch', herTurn: 'Ruch Kishechki', thinking: 'Kisheczka myśli…',
+      walls: 'ty {a} · ona {b}',
+      hint: 'w trybie Ruch stuknij podświetlone pole. w trybie Mur stuknij przerwę — pokażę, gdzie stanie mur, stuknij jeszcze raz, żeby postawić',
+      wallConfirm: 'mur stanie między tymi polami — stuknij go jeszcze raz, żeby postawić',
+      win: 'Wygrana! 🎉', loss: 'Kisheczka wygrywa 😼', gaveup: 'Poddałeś się',
+      moves: 'ruchy: {n}', sent: 'wynik wysłany do bota',
+      hello: 'murr~ no dawaj, ruszasz pierwszy, senpai'
+    }
+  };
+  var REACTIONS = {
+    uk: ['мурр~ а ти непогано ходиш, сенпай', 'о, стіна? сміливо. а я отут пройду',
+      'думаєш, мене так легко спинити?', 'я бачу твій план. він мені подобається. все одно програєш',
+      'ну давай, покажи, що вмієш', 'ця стіна тобі не допоможе, мурр',
+      'я вже майже вдома, а ти?', 'гарний хід!.. для людини'],
+    ru: ['мурр~ а ты неплохо ходишь, сенпай', 'о, стена? смело. а я вот тут пройду',
+      'думаешь, меня так легко остановить?', 'я вижу твой план. он мне нравится. всё равно проиграешь',
+      'ну давай, покажи, что умеешь', 'эта стена тебе не поможет, мурр',
+      'я уже почти дома, а ты?', 'хороший ход!.. для человека'],
+    en: ['murr~ not bad, senpai', 'oh, a wall? bold. I\'ll just slip through here',
+      'you think that\'s enough to stop me?', 'I see your plan. I like it. you\'ll still lose',
+      'come on, show me what you\'ve got', 'that wall won\'t save you, murr',
+      'I\'m almost home, and you?', 'nice move!.. for a human'],
+    pl: ['murr~ niezły ruch, senpai', 'o, mur? odważnie. a ja przejdę tędy',
+      'myślisz, że tak łatwo mnie zatrzymać?', 'widzę twój plan. podoba mi się. i tak przegrasz',
+      'no dawaj, pokaż, co potrafisz', 'ten mur ci nie pomoże, murr',
+      'jestem już prawie w domu, a ty?', 'ładny ruch!.. jak na człowieka']
+  };
+
+  /* Deliberate taunt lines (2026-12-22): when she has a big
+   * advantage she may walk back and forth in front of the goal
+   * line for 2-3 moves, teasing the opponent, before winning.
+   * Same style and language handling as REACTIONS. */
+  var TAUNTS = {
+    uk: ['хи-хи~ а ти дивись, я вже майже вдома',
+      'ой, а ти поспішаєш? а я нікуди не поспішаю, мурр',
+      'ну що, встигнеш мене наздогнати?.. навряд'],
+    ru: ['хи-хи~ а ты смотри, я уже почти дома',
+      'ой, а ты торопишься? а я никуда не тороплюсь, мурр',
+      'ну что, успеешь меня догнать?.. вряд ли'],
+    en: ['hee~ look, I am almost home already',
+      'oh, are you in a hurry? I am in no hurry at all, murr',
+      'so, will you catch me?.. I doubt it'],
+    pl: ['hi-hi~ patrz, jestem już prawie w domu',
+      'oj, a ty się spieszysz? a ja się wcale nie spieszę, murr',
+      'no co, dogonisz mnie?.. wątpię']
+  };
+
+  var lang = 'uk';
+  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) {
+    var lc = String(tg.initDataUnsafe.user.language_code).slice(0, 2).toLowerCase();
+    if (STR[lc]) lang = lc;
+  }
+  var S = STR[lang];
+  var REACT = REACTIONS[lang];
+  var TAUNT = TAUNTS[lang];
+  var lastReact = -1;
+  var lastTaunt = -1;
+
+  // Walls per player (user's pick 2026-12-22: 15, was 10).
+  // A parameter, not a magic number: change it here and the
+  // whole game (logic, HUD, tests) follows.
+  var WALL_COUNT = 15;
+  // Random opening for this game (strategy layer): the page
+  // picks once at game start; applyAction tracks the book as
+  // moves are played, and aiExpert follows it while it applies.
+  var state = B.createGame({ walls: WALL_COUNT, opening: B.pickOpening() });
+  var level = 'expert'; // single mode: the smartest AI, no picker
+  var mode = 'move';
+  var pendingWall = null; // {o, r, c} armed by the first tap, placed by the second
+  var busy = false; // her turn in progress
+  var over = false;
+  // Deliberate taunt state (page-level, not in the search state):
+  // tauntLeft = taunt moves remaining (at most TAUNT_MAX_MOVES per
+  // game), tauntDir = the direction she shuffles (+1 right, -1
+  // left, flipped after each taunt move), tauntedThisGame = the
+  // occasion was already decided once, so she does not re-roll
+  // every turn and taunt in every blowout game.
+  var tauntLeft = 0, tauntDir = 1, tauntedThisGame = false;
+  var gameId = '';
+  try { gameId = new URLSearchParams(location.search).get('game') || ''; } catch (e) {}
+
+  var $ = function (id) { return document.getElementById(id); };
+  function haptic(kind) {
+    try {
+      if (!tg || !tg.HapticFeedback) return;
+      if (kind === 'error') tg.HapticFeedback.notificationOccurred('error');
+      else if (kind === 'ok') tg.HapticFeedback.notificationOccurred('success');
+      else if (kind === 'medium') tg.HapticFeedback.impactOccurred('medium');
+      else tg.HapticFeedback.impactOccurred('light');
+    } catch (e) {}
+  }
+  function say(text) { $('bubble-text').textContent = text; }
+  function react() {
+    var i;
+    do { i = Math.floor(Math.random() * REACT.length); } while (i === lastReact && REACT.length > 1);
+    lastReact = i;
+    say(REACT[i]);
+  }
+  function taunt() {
+    var i;
+    do { i = Math.floor(Math.random() * TAUNT.length); } while (i === lastTaunt && TAUNT.length > 1);
+    lastTaunt = i;
+    say(TAUNT[i]);
+  }
+
+  /* --- board DOM --- */
+  var COLS = B.COLS, ROWS = B.ROWS;
+  var cellsEl = $('cells'), wallsEl = $('walls-layer'), slotsEl = $('slots-layer'), pawnsEl = $('pawns-layer');
+  var cellEls = [];
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = 0; c < COLS; c++) {
+      var cell = document.createElement('div');
+      cell.className = 'cell' + (r === 0 ? ' goal-p' : '') + (r === ROWS - 1 ? ' goal-h' : '');
+      cell.dataset.r = r; cell.dataset.c = c;
+      cell.addEventListener('click', function () {
+        onCellTap(+this.dataset.r, +this.dataset.c);
+      });
+      cellsEl.appendChild(cell);
+      cellEls.push(cell);
+    }
+  }
+  // Wall slots: horizontal (r 1..13, c 0..9) and vertical (r 0..12, c 1..10).
+  var slotEls = {};
+  function slotKey(o, r, c) { return o + r + ',' + c; }
+  function addSlot(o, r, c, left, top, w, h) {
+    var el = document.createElement('div');
+    el.className = 'wall-slot';
+    el.style.left = left + '%'; el.style.top = top + '%';
+    el.style.width = w + '%'; el.style.height = h + '%';
+    el.addEventListener('click', function () { onWallTap(o, r, c); });
+    slotsEl.appendChild(el);
+    slotEls[slotKey(o, r, c)] = el;
+  }
+  for (var hr = 1; hr <= ROWS - 1; hr++) {
+    for (var hc = 0; hc <= COLS - 2; hc++) {
+      addSlot('h', hr, hc, hc / COLS * 100, hr / ROWS * 100 - 2.2, 2 / COLS * 100, 4.4);
+    }
+  }
+  for (var vr = 0; vr <= ROWS - 2; vr++) {
+    for (var vc = 1; vc <= COLS - 1; vc++) {
+      addSlot('v', vr, vc, vc / COLS * 100 - 1.6, vr / ROWS * 100, 3.2, 2 / ROWS * 100);
+    }
+  }
+  var herPawn = document.createElement('div');
+  herPawn.className = 'pawn her';
+  herPawn.innerHTML = '<svg viewBox="0 0 24 24"><use href="#cat-fig"/></svg>';
+  var myPawn = document.createElement('div');
+  myPawn.className = 'pawn me';
+  myPawn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3c0 1.2-.7 2.2-1.7 2.7.8.5 1.7 1.4 1.7 2.8 0 1.9-1.6 3.5-3 3.5s-3-1.6-3-3.5c0-1.4.9-2.3 1.7-2.8C9.7 7.2 9 6.2 9 5a3 3 0 0 1 3-3zm-6 15c0-2 3-3 6-3s6 1 6 3v3H6v-3z"/></svg>';
+  pawnsEl.appendChild(herPawn);
+  pawnsEl.appendChild(myPawn);
+  var ghostEl = document.createElement('div');
+  ghostEl.className = 'wall ghost';
+  ghostEl.style.display = 'none';
+  ghostEl.addEventListener('click', function () {
+    if (pendingWall) onWallTap(pendingWall.o, pendingWall.r, pendingWall.c);
+  });
+  wallsEl.appendChild(ghostEl);
+
+  function posPct(r, c) {
+    return { left: (c + 0.5) / COLS * 100, top: (r + 0.5) / ROWS * 100 };
+  }
+  function render() {
+    // Pawns.
+    var p = posPct(state.player.r, state.player.c);
+    myPawn.style.left = p.left + '%'; myPawn.style.top = p.top + '%';
+    var h = posPct(state.her.r, state.her.c);
+    herPawn.style.left = h.left + '%'; herPawn.style.top = h.top + '%';
+    // Walls.
+    wallsEl.innerHTML = '';
+    Object.keys(state.hWalls).forEach(function (k) {
+      var parts = k.split(',');
+      var el = document.createElement('div');
+      el.className = 'wall';
+      el.style.left = (+parts[1] / COLS * 100) + '%';
+      el.style.top = (+parts[0] / ROWS * 100 - 0.9) + '%';
+      el.style.width = (2 / COLS * 100) + '%';
+      el.style.height = '1.8%';
+      wallsEl.appendChild(el);
+    });
+    Object.keys(state.vWalls).forEach(function (k) {
+      var parts = k.split(',');
+      var el = document.createElement('div');
+      el.className = 'wall';
+      el.style.left = (+parts[1] / COLS * 100 - 0.65) + '%';
+      el.style.top = (+parts[0] / ROWS * 100) + '%';
+      el.style.width = '1.3%';
+      el.style.height = (2 / ROWS * 100) + '%';
+      wallsEl.appendChild(el);
+    });
+    // Highlights.
+    $('board').classList.toggle('wall-mode', mode === 'wall');
+    cellEls.forEach(function (el) { el.classList.remove('ok', 'ghost'); });
+    Object.keys(slotEls).forEach(function (k) {
+      slotEls[k].classList.remove('no', 'armed');
+    });
+    // Pending wall (two-tap place): the ghost sits exactly where the
+    // wall will land, and the 2x2 block around it is tinted, so the
+    // footprint is visible before the wall is placed.
+    var pw = pendingWall;
+    if (pw && (mode !== 'wall' || state.turn !== 'player' || over || busy ||
+        !B.wallLegal(state, pw.o, pw.r, pw.c))) pw = pendingWall = null;
+    if (pw) {
+      if (pw.o === 'h') {
+        ghostEl.style.left = (pw.c / COLS * 100) + '%';
+        ghostEl.style.top = (pw.r / ROWS * 100 - 0.9) + '%';
+        ghostEl.style.width = (2 / COLS * 100) + '%';
+        ghostEl.style.height = '1.8%';
+      } else {
+        ghostEl.style.left = (pw.c / COLS * 100 - 0.65) + '%';
+        ghostEl.style.top = (pw.r / ROWS * 100) + '%';
+        ghostEl.style.width = '1.3%';
+        ghostEl.style.height = (2 / ROWS * 100) + '%';
+      }
+      ghostEl.style.display = 'block';
+      wallsEl.appendChild(ghostEl);
+      var gcells = pw.o === 'h'
+        ? [[pw.r - 1, pw.c], [pw.r - 1, pw.c + 1], [pw.r, pw.c], [pw.r, pw.c + 1]]
+        : [[pw.r, pw.c - 1], [pw.r, pw.c], [pw.r + 1, pw.c - 1], [pw.r + 1, pw.c]];
+      gcells.forEach(function (g) {
+        cellEls[g[0] * COLS + g[1]].classList.add('ghost');
+      });
+      slotEls[slotKey(pw.o, pw.r, pw.c)].classList.add('armed');
+      $('hint').textContent = S.wallConfirm;
+    } else {
+      ghostEl.style.display = 'none';
+      $('hint').textContent = S.hint;
+    }
+    if (!over && !busy && state.turn === 'player' && mode === 'move') {
+      B.pawnMoves(state, 'player').forEach(function (m) {
+        cellEls[m.r * COLS + m.c].classList.add('ok');
+      });
+    }
+    // Wall mode: no slot highlights — the board stays clean (dark
+    // surface / grid only). The only wall feedback is the two-tap ghost
+    // + the tinted 2x2 block above.
+    $('walls').textContent = S.walls
+      .replace('{a}', state.player.walls).replace('{b}', state.her.walls);
+    $('turn').textContent = over ? '' : busy ? S.thinking
+      : state.turn === 'player' ? S.yourTurn : S.herTurn;
+  }
+
+  /* --- play --- */
+  function onCellTap(r, c) {
+    if (over || busy || mode !== 'move' || state.turn !== 'player') return;
+    var ok = B.pawnMoves(state, 'player').some(function (m) { return m.r === r && m.c === c; });
+    if (!ok) { haptic('error'); return; }
+    haptic('light');
+    B.applyAction(state, 'player', { type: 'move', r: r, c: c });
+    afterPlayerAction();
+  }
+  function onWallTap(o, r, c) {
+    if (over || busy || mode !== 'wall' || state.turn !== 'player') return;
+    if (state.player.walls <= 0) { haptic('error'); return; }
+    if (!B.wallLegal(state, o, r, c)) { haptic('error'); return; }
+    // Two taps: the first arms a ghost so the player sees exactly
+    // which cells the wall will occupy; the second places it.
+    if (pendingWall && pendingWall.o === o && pendingWall.r === r && pendingWall.c === c) {
+      pendingWall = null;
+      haptic('medium');
+      B.applyAction(state, 'player', { type: 'wall', orient: o, r: r, c: c });
+      afterPlayerAction();
+      return;
+    }
+    pendingWall = { o: o, r: r, c: c };
+    haptic('light');
+    render();
+  }
+  /* --- AI worker: a 2 s think must not freeze the page --- */
+  // The search runs in a Web Worker. Source: (1) a Blob built from
+  // the inlined logic source (single-file preview — the preview
+  // builder must keep id="logic-src" on the logic script tag),
+  // (2) ./worker.js (hosted version), (3) main-thread fallback.
+  function aiWorkerMain() {
+    // Runs inside the worker. logic.js (KishechkaBoard) is loaded.
+    self.onmessage = function (e) {
+      var d = e.data || {};
+      var t0 = Date.now();
+      try {
+        var B = self.KishechkaBoard;
+        var a = B.aiExpert(d.state, { ms: d.ms || 2000 });
+        self.postMessage({ type: 'move', action: a, ms: Date.now() - t0, iterations: B.expertStats.iterations });
+      } catch (err) {
+        self.postMessage({ type: 'error', message: String(err && err.message || err) });
+      }
+    };
+  }
+  var aiWorker = null, aiWorkerTried = false, aiSeq = 0, aiTimer = null;
+  function getAiWorker() {
+    if (aiWorkerTried) return aiWorker;
+    aiWorkerTried = true;
+    var srcEl = document.getElementById('logic-src');
+    var logicSrc = srcEl ? srcEl.textContent : '';
+    if (logicSrc && logicSrc.indexOf('KishechkaBoard') !== -1) {
+      try {
+        var src = logicSrc + '\n(' + aiWorkerMain.toString() + ')();';
+        aiWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+        return aiWorker;
+      } catch (e) { aiWorker = null; }
+    }
+    try { aiWorker = new Worker('./worker.js'); } catch (e) { aiWorker = null; }
+    return aiWorker;
+  }
+  /* --- deliberate taunt: a sideways step in front of the goal --- */
+  // Plays one taunt move if the position still qualifies
+  // (B.tauntMove re-checks the safety threshold every time — the
+  // player may wall her during the taunt). Returns true when a
+  // taunt move was played; false means "stop taunting, play
+  // normally". Instant (no worker): a taunt step is a quick
+  // sideways shuffle, not a 2 s think.
+  function playTauntMove() {
+    var tm = B.tauntMove(state, tauntDir);
+    if (!tm) { tauntLeft = 0; return false; }
+    tauntLeft--;
+    tauntDir = -tauntDir;
+    busy = true;
+    render();
+    B.applyAction(state, 'her', tm);
+    busy = false;
+    taunt();
+    haptic('light');
+    render();
+    if (state.over) endGame(state.winner === 'player' ? 'win' : 'loss', false);
+    return true;
+  }
+  function requestHerMove() {
+    // Called after the player's move, when it is her turn.
+    // Deliberate taunt first (character, not a bug): if a taunt
+    // is running, continue it while the position qualifies;
+    // otherwise, the first time the position qualifies, roll
+    // once (50%) whether she taunts this game at all — and never
+    // re-roll, so she does not taunt in every blowout.
+    if (tauntLeft > 0) { if (playTauntMove()) return; }
+    if (!tauntedThisGame && B.tauntMove(state, 1)) {
+      tauntedThisGame = true;
+      if (Math.random() < 0.5) {
+        tauntLeft = 2 + (Math.random() < 0.5 ? 1 : 0); // 2 or 3 moves
+        if (playTauntMove()) return;
+      }
+    }
+    busy = true;
+    render();
+    var seq = ++aiSeq;
+    var done = false;
+    function finish(a) {
+      if (done || seq !== aiSeq) return;
+      done = true;
+      if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+      if (!a) { try { a = B.aiExpert(state, { ms: 1200 }); } catch (e) { a = null; } }
+      if (!a) a = B.aiHard(state);
+      B.applyAction(state, 'her', a);
+      busy = false;
+      react();
+      haptic('light');
+      render();
+      if (state.over) endGame(state.winner === 'player' ? 'win' : 'loss', false);
+    }
+    var w = getAiWorker();
+    if (w) {
+      var handler = function (e) {
+        var d = e.data || {};
+        if (d.type === 'move' && d.action) { w.removeEventListener('message', handler); finish(d.action); }
+        else if (d.type === 'error') { w.removeEventListener('message', handler); finish(null); }
+      };
+      w.addEventListener('message', handler);
+      try {
+        w.postMessage({ state: state, ms: 2000 });
+      } catch (e) {
+        w.removeEventListener('message', handler);
+        finish(null);
+        return;
+      }
+      aiTimer = setTimeout(function () {
+        w.removeEventListener('message', handler);
+        finish(null);
+      }, 4000);
+    } else {
+      setTimeout(function () { finish(null); }, 50);
+    }
+  }
+  function afterPlayerAction() {
+    render();
+    if (state.over) { endGame(state.winner === 'player' ? 'win' : 'loss', false); return; }
+    requestHerMove();
+  }
+  function endGame(result, surrendered) {
+    over = true;
+    render();
+    $('result-title').textContent =
+      result === 'win' ? S.win : surrendered ? S.gaveup : S.loss;
+    $('result-sub').textContent = S.moves.replace('{n}', state.moves);
+    $('result-sent').textContent = S.sent;
+    $('result').classList.remove('hidden');
+    haptic(result === 'win' ? 'ok' : 'error');
+    setTimeout(function () { sendResult(result, surrendered); }, 1600);
+  }
+  function sendResult(result, surrendered) {
+    var payload = {
+      v: 1, result: result, difficulty: level,
+      moves: state.moves, surrendered: surrendered,
+      game: gameId, initData: tg ? tg.initData || '' : ''
+    };
+    if (tg && tg.sendData) {
+      tg.sendData(JSON.stringify(payload));
+    } else {
+      // Outside Telegram (local testing): show the payload.
+      $('result-sub').textContent = JSON.stringify(payload);
+    }
+  }
+
+  /* --- bottom switch --- */
+  $('btn-move').addEventListener('click', function () {
+    mode = 'move';
+    $('btn-move').classList.add('active');
+    $('btn-wall').classList.remove('active');
+    disarmGiveup();
+    haptic('light');
+    render();
+  });
+  $('btn-wall').addEventListener('click', function () {
+    mode = 'wall';
+    $('btn-wall').classList.add('active');
+    $('btn-move').classList.remove('active');
+    disarmGiveup();
+    haptic('light');
+    render();
+  });
+  var giveupArmed = false;
+  function disarmGiveup() {
+    giveupArmed = false;
+    $('btn-giveup').textContent = S.giveup;
+    $('btn-giveup').classList.remove('armed');
+  }
+  $('btn-giveup').addEventListener('click', function () {
+    if (over || busy) return;
+    if (!giveupArmed) {
+      giveupArmed = true;
+      $('btn-giveup').textContent = S.sure;
+      $('btn-giveup').classList.add('armed');
+      haptic('medium');
+      return;
+    }
+    endGame('loss', true);
+  });
+
+  /* --- Telegram chrome --- */
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      var tp = tg.themeParams || {};
+      if (tp.bg_color) document.documentElement.style.setProperty('--page-bg', tp.bg_color);
+      if (tp.text_color) document.documentElement.style.setProperty('--page-text', tp.text_color);
+      if (tp.hint_color) document.documentElement.style.setProperty('--muted', tp.hint_color);
+      if (tg.colorScheme === 'dark') {
+        document.documentElement.style.setProperty('--card', '#2f2118');
+      }
+    } catch (e) {}
+  }
+  // Static labels in the user's language.
+  document.title = S.title;
+  $('btn-move').textContent = S.move;
+  $('btn-wall').textContent = S.wall;
+  $('btn-giveup').textContent = S.giveup;
+  $('hint').textContent = S.hint;
+  // Single mode: straight into the game, no picker. The player moves first.
+  say(S.hello);
+  render();
+})();
+</script>
+</body>
+</html>
