@@ -207,6 +207,14 @@
   #switch button.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
   #hint { width: 100%; max-width: 420px; color: var(--muted); font-size: 12px;
     text-align: center; margin-top: 8px; }
+  #music-credit { width: 100%; max-width: 420px; color: var(--muted);
+    font-size: 11px; text-align: center; margin-top: 6px; opacity: .8; }
+  #vol-row { width: 100%; max-width: 420px; display: flex; gap: 16px;
+    justify-content: center; margin-top: 8px; }
+  #vol-row label { display: flex; align-items: center; gap: 6px;
+    color: var(--muted); font-size: 13px; }
+  #vol-row input[type="range"] { width: 90px; accent-color: var(--accent);
+    cursor: pointer; }
 
   /* --- result overlay --- */
   #result {
@@ -234,6 +242,11 @@
     </defs>
   </svg>
 
+  <!-- Theme music: KCK Mixes — Sybau (author allows its use).
+       Loops during the game; starts on the first tap (browsers
+       block autoplay before a gesture) and follows the mute button. -->
+  <audio id="theme-music" src="./theme-sybau.m4a" loop preload="auto"></audio>
+
   <div id="game">
     <div id="hud">
       <span id="turn">Твій хід</span>
@@ -256,6 +269,11 @@
       <button id="btn-giveup" class="danger">🏳️ Здатись</button>
     </div>
     <div id="hint">у режимі «Хід» тисни на підсвічену клітинку, у режимі «Стіна» — на проміжок між клітинками</div>
+    <div id="music-credit">🎵 KCK Mixes — Sybau</div>
+    <div id="vol-row">
+      <label>🎵 <input id="vol-music" type="range" min="0" max="100" value="40"></label>
+      <label>🔊 <input id="vol-sfx" type="range" min="0" max="100" value="80"></label>
+    </div>
   </div>
 
   <div id="result" class="hidden">
@@ -423,6 +441,18 @@
   }
   var muted = false;
   try { muted = window.localStorage && localStorage.getItem('kishechka-sound') === 'off'; } catch (e) {}
+  /* Separate volumes: music and sound effects, balanced by default
+     so both are clearly heard — music sits in the background, the
+     effects cut through. Remembered in localStorage. */
+  var musicVol = 0.4, sfxVol = 0.8;
+  try {
+    if (window.localStorage) {
+      var mv = parseFloat(localStorage.getItem('kishechka-vol-music'));
+      if (!isNaN(mv) && mv >= 0 && mv <= 1) musicVol = mv;
+      var sv = parseFloat(localStorage.getItem('kishechka-vol-sfx'));
+      if (!isNaN(sv) && sv >= 0 && sv <= 1) sfxVol = sv;
+    }
+  } catch (e) {}
   function sfx(kind) {
     if (muted) return;
     var ac = audioCtx();
@@ -434,7 +464,7 @@
       o.frequency.setValueAtTime(freq, t);
       if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.008);
+      g.gain.linearRampToValueAtTime(vol * sfxVol, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(ac.destination);
       o.start(t); o.stop(t + dur + 0.02);
@@ -447,16 +477,18 @@
       for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
       var src = ac.createBufferSource(); src.buffer = buf;
       var f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 1800; f.Q.value = 0.8;
-      var g = ac.createGain(); g.gain.value = vol;
+      var g = ac.createGain(); g.gain.value = vol * sfxVol;
       src.connect(f); f.connect(g); g.connect(ac.destination);
       src.start(t);
     }
     if (kind === 'wall') {
-      // The wall "thock": a block snapping into place — a short
-      // noise clack + a low thump.
-      noise(0.07, 0.5, 1600);
-      tone(180, 0.12, 'sine', 0.5, 70);
-      tone(1200, 0.03, 'square', 0.08);
+      // The wall "slam": a LOUD clap, like a door slamming shut —
+      // a sharp broadband crack + a heavy low boom. Much louder
+      // than the move tap, on purpose.
+      noise(0.09, 0.95, 1100);
+      tone(120, 0.2, 'sine', 0.95, 45);
+      tone(2000, 0.02, 'square', 0.18);
+      tone(90, 0.25, 'sine', 0.7, 40, 0.02);
     } else if (kind === 'move') {
       // A soft tap/pop for a pawn step.
       tone(520, 0.07, 'sine', 0.25, 340);
@@ -894,9 +926,41 @@
     muted = !muted;
     try { if (window.localStorage) localStorage.setItem('kishechka-sound', muted ? 'off' : 'on'); } catch (e) {}
     paintSoundBtn();
+    applyMusic();
     if (!muted) sfx('click');
   });
   paintSoundBtn();
+  /* Theme music: start on the first user gesture (autoplay is
+     blocked before one), loop while the game is open, follow mute. */
+  var musicStarted = false;
+  function applyMusic() {
+    var a = $('theme-music');
+    if (!a) return;
+    a.volume = musicVol;
+    if (muted) { try { a.pause(); } catch (e) {} return; }
+    if (!musicStarted) return;
+    try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function startMusicOnce() {
+    if (musicStarted) return;
+    musicStarted = true;
+    applyMusic();
+  }
+  ['pointerdown', 'touchstart', 'click'].forEach(function (ev) {
+    document.addEventListener(ev, startMusicOnce, { once: true, passive: true });
+  });
+  /* Volume sliders: music and effects separately, remembered. */
+  function bindSlider(id, get, set, key) {
+    var el = $(id);
+    if (!el) return;
+    el.value = Math.round(get() * 100);
+    el.addEventListener('input', function () {
+      set(el.value / 100);
+      try { if (window.localStorage) localStorage.setItem(key, String(get())); } catch (e) {}
+    });
+  }
+  bindSlider('vol-music', function () { return musicVol; }, function (v) { musicVol = v; applyMusic(); }, 'kishechka-vol-music');
+  bindSlider('vol-sfx', function () { return sfxVol; }, function (v) { sfxVol = v; }, 'kishechka-vol-sfx');
 
   // Static labels in the user's language.
   document.title = S.title;
