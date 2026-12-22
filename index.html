@@ -102,6 +102,52 @@
     --active-glow: rgba(232, 193, 90, .45);
     --overlay-bg: rgba(14, 14, 14, .92);
   }
+  /* Pickme theme: the user's pink kawaii board (board-pickme.jpg,
+     cropped from his image to the inner 11x14 checkerboard, 1024x1348).
+     The board image already carries its own mint grid lines, so the
+     code grid is transparent here — no double lines. Dark plum page
+     and cards so the light pink board pops; hot-pink walls, pink
+     hints, rose goal rows. */
+  html[data-tex="pickme"] {
+    --page-bg: #170d13;
+    --page-text: #ffe9f4;
+    --muted: #c99ab2;
+    --card: #2b1622;
+    --board-bg: #f7dce9;
+    --wall: #ff7ab8;
+    --wall-edge: #ffc2dd;
+    --wall-side1: #d14e8d;
+    --wall-side2: #8f2a5e;
+    --wall-glow: rgba(255, 122, 184, .9);
+    --wall-glow2: rgba(255, 122, 184, .4);
+    --grid-line: transparent;
+    --ok-bg: rgba(255, 143, 199, .5);
+    --ok-border: rgba(255, 143, 199, .95);
+    --ok-glow: rgba(255, 143, 199, .55);
+    --goal-p-bg: rgba(255, 143, 199, .32);
+    --goal-p-border: rgba(255, 143, 199, .65);
+    --goal-h-bg: rgba(255, 46, 166, .3);
+    --goal-h-border: rgba(255, 46, 166, .6);
+    --frame-bg: #1d1018;
+    --btn-border: rgba(255, 143, 199, .55);
+    --btn-glow: rgba(255, 143, 199, .16);
+    --bubble-border: rgba(255, 143, 199, .5);
+    --bubble-glow: rgba(255, 143, 199, .12);
+    --accent: #ff8fc7;
+    --ok: #ff8fc7;
+    --amber: #ffb3d9;
+    --board-edge: rgba(255, 143, 199, .3);
+    --board-glow: rgba(255, 143, 199, .12);
+    --slot-armed: rgba(255, 143, 199, .85);
+    --ghost-bg: rgba(255, 143, 199, .12);
+    --ghost-border: rgba(255, 143, 199, .9);
+    --ghost-glow: rgba(255, 143, 199, .6);
+    --danger: #ff5c8a;
+    --active-bg: #ff7ab8;
+    --active-text: #2b0a1c;
+    --active-glow: rgba(255, 122, 184, .45);
+    --overlay-bg: rgba(23, 13, 19, .92);
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
   body {
@@ -300,7 +346,7 @@
       win: 'Перемога! 🎉', loss: 'Кішечка виграла 😼', gaveup: 'Ти здався',
       moves: 'ходів: {n}', sent: 'результат надіслано боту',
       hello: 'мурр~ ну давай, ходи першим, сенпай',
-      texCyber: 'Футуристична', texMarble: 'Мармур'
+      texCyber: 'Футуристична', texMarble: 'Мармур', texPickme: 'Пікмі'
     },
     ru: {
       title: 'Стены',
@@ -312,7 +358,7 @@
       win: 'Победа! 🎉', loss: 'Кишечка выиграла 😼', gaveup: 'Ты сдался',
       moves: 'ходов: {n}', sent: 'результат отправлен боту',
       hello: 'мурр~ ну давай, ходи первым, сенпай',
-      texCyber: 'Футуристичная', texMarble: 'Мрамор'
+      texCyber: 'Футуристичная', texMarble: 'Мрамор', texPickme: 'Пикми'
     },
     en: {
       title: 'Walls',
@@ -324,7 +370,7 @@
       win: 'You win! 🎉', loss: 'Kishechka wins 😼', gaveup: 'You gave up',
       moves: 'moves: {n}', sent: 'result sent to the bot',
       hello: 'murr~ come on, you move first, senpai',
-      texCyber: 'Futuristic', texMarble: 'Marble'
+      texCyber: 'Futuristic', texMarble: 'Marble', texPickme: 'Pickme'
     },
     pl: {
       title: 'Ściany',
@@ -336,7 +382,7 @@
       win: 'Wygrana! 🎉', loss: 'Kisheczka wygrywa 😼', gaveup: 'Poddałeś się',
       moves: 'ruchy: {n}', sent: 'wynik wysłany do bota',
       hello: 'murr~ no dawaj, ruszasz pierwszy, senpai',
-      texCyber: 'Futurystyczna', texMarble: 'Marmur'
+      texCyber: 'Futurystyczna', texMarble: 'Marmur', texPickme: 'Pickme'
     }
   };
   var REACTIONS = {
@@ -930,7 +976,8 @@
   // remembered in localStorage, so it survives reloads.
   var TEXTURES = [
     { id: 'cyber', file: './board-cyberpunk-user.jpg', nameKey: 'texCyber' },
-    { id: 'marble', file: './board-marble.jpg', nameKey: 'texMarble' }
+    { id: 'marble', file: './board-marble.jpg', nameKey: 'texMarble' },
+    { id: 'pickme', file: './board-pickme.jpg', nameKey: 'texPickme' }
   ];
   var texId = 'cyber';
   try {
