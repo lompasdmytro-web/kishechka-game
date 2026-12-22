@@ -246,6 +246,7 @@
        Loops during the game; starts on the first tap (browsers
        block autoplay before a gesture) and follows the mute button. -->
   <audio id="theme-music" src="./theme-sybau.m4a" loop preload="auto"></audio>
+  <audio id="wall-slam" src="./wall-slam.mp3" preload="auto"></audio>
 
   <div id="game">
     <div id="hud">
@@ -453,7 +454,8 @@
       if (!isNaN(sv) && sv >= 0 && sv <= 1) sfxVol = sv;
     }
   } catch (e) {}
-  function sfx(kind) {
+  var lastWallSfx = 0;
+  function sfx(kind, who) {
     if (muted) return;
     var ac = audioCtx();
     if (!ac) return;
@@ -481,14 +483,40 @@
       src.connect(f); f.connect(g); g.connect(ac.destination);
       src.start(t);
     }
-    if (kind === 'wall') {
-      // The wall "slam": a LOUD clap, like a door slamming shut —
-      // a sharp broadband crack + a heavy low boom. Much louder
-      // than the move tap, on purpose.
+    function wallSynth(rate) {
+      // Synthesized slam, used only if the real recording can't play.
+      rate = rate || 1;
       noise(0.09, 0.95, 1100);
-      tone(120, 0.2, 'sine', 0.95, 45);
-      tone(2000, 0.02, 'square', 0.18);
-      tone(90, 0.25, 'sine', 0.7, 40, 0.02);
+      tone(120 * rate, 0.2, 'sine', 0.95, 45 * rate);
+      tone(2000 * rate, 0.02, 'square', 0.18);
+      tone(90 * rate, 0.25, 'sine', 0.7, 40 * rate, 0.02);
+    }
+    if (kind === 'wall') {
+      // The wall slam: the user's own iron-door slam recording
+      // (wall-slam.mp3, ~1 s). The SFX slider sets its volume.
+      // If the file can't play, fall back to the synthesized slam.
+      // No layering: a new wall restarts the same sound, it never
+      // stacks on top of itself. A wall within 120 ms of the last
+      // one is skipped (a double-tap artefact, not a real wall).
+      var now = Date.now();
+      if (now - lastWallSfx < 120) return;
+      lastWallSfx = now;
+      // Her wall sounds deeper than the player's (playbackRate 0.8),
+      // so you can tell by ear who placed it.
+      var rate = (who === 'her') ? 0.8 : 1;
+      var wa = $('wall-slam');
+      var played = false;
+      if (wa) {
+        try {
+          wa.volume = sfxVol;
+          wa.playbackRate = rate;
+          wa.currentTime = 0;
+          var p = wa.play();
+          if (p && p.catch) p.catch(function () { wallSynth(rate); });
+          played = true;
+        } catch (e) { played = false; }
+      }
+      if (!played) wallSynth(rate);
     } else if (kind === 'move') {
       // A soft tap/pop for a pawn step.
       tone(520, 0.07, 'sine', 0.25, 340);
@@ -677,7 +705,7 @@
       pendingWall = null;
       haptic('medium');
       B.applyAction(state, 'player', { type: 'wall', orient: o, r: r, c: c });
-      sfx('wall');
+      sfx('wall', 'player');
       afterPlayerAction();
       return;
     }
@@ -769,7 +797,7 @@
       if (!a) a = B.aiHard(state);
       B.applyAction(state, 'her', a);
       busy = false;
-      sfx(a && a.type === 'wall' ? 'wall' : 'move');
+      sfx(a && a.type === 'wall' ? 'wall' : 'move', 'her');
       react();
       haptic('light');
       render();
@@ -891,9 +919,11 @@
       if (tp.bg_color) document.documentElement.style.setProperty('--page-bg', tp.bg_color);
       if (tp.text_color) document.documentElement.style.setProperty('--page-text', tp.text_color);
       if (tp.hint_color) document.documentElement.style.setProperty('--muted', tp.hint_color);
-      if (tg.colorScheme === 'dark') {
-        document.documentElement.style.setProperty('--card', '#2f2118');
-      }
+      // NOTE: no --card override here. The game's own theme owns the
+      // card colour (futuristic #12122a / marble #171717). An earlier
+      // version forced --card to a hardcoded brown (#2f2118) in Telegram
+      // dark mode, which made the bubble and every button brown even
+      // on the futuristic theme. Removed 2026-12-22.
     } catch (e) {}
   }
   // Board textures: futuristic (default) and marble. The choice is
