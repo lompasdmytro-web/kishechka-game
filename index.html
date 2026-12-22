@@ -40,15 +40,34 @@
     --goal-h-border: rgba(255, 46, 166, .55);
     --frame-bg: #0a0a12;
     --btn-border: rgba(0, 240, 255, .4);
+    --btn-glow: rgba(0, 240, 255, .18);
     --bubble-border: rgba(255, 46, 166, .45);
     --bubble-glow: rgba(255, 46, 166, .12);
     --ok: #00f0ff;
     --her-ring: #c96f3f;
     --card: #12122a;
+    --board-edge: rgba(0, 240, 255, .18);
+    --board-glow: rgba(0, 240, 255, .10);
+    --slot-armed: rgba(0, 240, 255, .85);
+    --ghost-bg: rgba(0, 240, 255, .12);
+    --ghost-border: rgba(0, 240, 255, .6);
+    --ghost-glow: rgba(0, 240, 255, .6);
+    --danger: #ff2e63;
+    --active-bg: #ffb300;
+    --active-text: #1a0e00;
+    --active-glow: rgba(255, 179, 0, .45);
+    --overlay-bg: rgba(10, 10, 18, .92);
   }
-  /* Marble theme: gold walls, light grid on the black marble, gold
-     hints, elegant gold accents on the fields and buttons. */
-  #game[data-tex="marble"] {
+  /* Marble theme: a full restyle, not just the board — warm near-black
+     page, ivory text, warm charcoal cards with gold borders, gold
+     walls, light grid, gold hints, gold/silver goal rows, muted red
+     for danger. Nothing neon is left. */
+  html[data-tex="marble"] {
+    --page-bg: #0e0e0e;
+    --page-text: #f2ead8;
+    --muted: #a89f8d;
+    --card: #171717;
+    --board-bg: #0d0d0d;
     --wall: #e8c15a;
     --wall-edge: #f5e0a0;
     --wall-side1: #b8912f;
@@ -59,16 +78,29 @@
     --ok-bg: rgba(232, 193, 90, .5);
     --ok-border: rgba(232, 193, 90, .95);
     --ok-glow: rgba(232, 193, 90, .55);
-    --goal-p-bg: rgba(0, 240, 255, .38);
-    --goal-p-border: rgba(0, 240, 255, .6);
-    --goal-h-bg: rgba(255, 46, 166, .38);
-    --goal-h-border: rgba(255, 46, 166, .6);
-    --frame-bg: #141414;
+    --goal-p-bg: rgba(232, 193, 90, .3);
+    --goal-p-border: rgba(232, 193, 90, .65);
+    --goal-h-bg: rgba(220, 220, 235, .28);
+    --goal-h-border: rgba(220, 220, 235, .6);
+    --frame-bg: #131313;
     --btn-border: rgba(232, 193, 90, .55);
+    --btn-glow: rgba(232, 193, 90, .16);
     --bubble-border: rgba(232, 193, 90, .5);
     --bubble-glow: rgba(232, 193, 90, .12);
     --accent: #e8c15a;
     --ok: #e8c15a;
+    --amber: #e8c15a;
+    --board-edge: rgba(232, 193, 90, .25);
+    --board-glow: rgba(232, 193, 90, .12);
+    --slot-armed: rgba(232, 193, 90, .85);
+    --ghost-bg: rgba(232, 193, 90, .12);
+    --ghost-border: rgba(232, 193, 90, .9);
+    --ghost-glow: rgba(232, 193, 90, .6);
+    --danger: #a83232;
+    --active-bg: #e8c15a;
+    --active-text: #1a1408;
+    --active-glow: rgba(232, 193, 90, .45);
+    --overlay-bg: rgba(14, 14, 14, .92);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -105,7 +137,7 @@
     display: flex; align-items: center; gap: 8px;
     box-shadow: 0 0 12px var(--bubble-glow);
   }
-  #bubble .cat-fig { width: 38px; height: 38px; border-radius: 10px;
+  #bubble .cat-fig { width: 56px; height: 56px; border-radius: 12px;
     object-fit: contain; flex: none;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .55)); }
   #bubble span { line-height: 1.3; }
@@ -119,8 +151,8 @@
     background-color: var(--board-bg);
     background-image: url(./board-cyberpunk-user.jpg);
     background-size: 100% 100%;
-    border: 1px solid rgba(0, 240, 255, .18);
-    box-shadow: 0 0 18px rgba(0, 240, 255, .10), 0 4px 18px rgba(0, 0, 0, .5);
+    border: 1px solid var(--board-edge);
+    box-shadow: 0 0 18px var(--board-glow), 0 4px 18px rgba(0, 0, 0, .5);
   }
   #cells {
     position: absolute; inset: 0; display: grid;
@@ -135,7 +167,7 @@
   .wall-slot { position: absolute; z-index: 3; cursor: pointer; pointer-events: none; }
   #board.wall-mode .wall-slot { pointer-events: auto; }
   .wall-slot.no { background: rgba(0, 0, 0, .12); }
-  .wall-slot.armed { background: rgba(0, 240, 255, .85); border-radius: 3px; }
+  .wall-slot.armed { background: var(--slot-armed); border-radius: 3px; }
   .wall { position: absolute; z-index: 4; background: var(--wall);
     border: 1px solid var(--wall-edge); border-radius: 3px;
     box-shadow: 0 0 12px var(--wall-glow), 0 0 24px var(--wall-glow2),
@@ -148,8 +180,8 @@
     border-radius: 3px; box-shadow: 0 3px 6px rgba(0, 0, 0, .5); }
   .wall.h::after { left: 0; top: 100%; width: 100%; height: 80%; }
   .wall.v::after { top: 0; left: 100%; height: 100%; width: 140%; }
-  .wall.ghost { opacity: .9; border: 2px dashed var(--ok); box-shadow: 0 0 12px rgba(0, 240, 255, .6); cursor: pointer; pointer-events: auto; background: rgba(0, 240, 255, .12); }
-  .cell.ghost { background: rgba(255, 179, 0, .08); box-shadow: inset 0 0 0 2px rgba(255, 179, 0, .9); }
+  .wall.ghost { opacity: .9; border: 2px dashed var(--ok); box-shadow: 0 0 12px var(--ghost-glow); cursor: pointer; pointer-events: auto; background: var(--ghost-bg); }
+  .cell.ghost { background: var(--ok-bg); box-shadow: inset 0 0 0 2px var(--ghost-border); opacity: .35; }
   #pawns-layer { position: absolute; inset: 0; pointer-events: none; }
   .pawn {
     position: absolute; z-index: 5; width: 12%; height: 10%;
@@ -167,17 +199,18 @@
     flex: 1; padding: 13px 4px; font-size: 15px; border-radius: 12px;
     border: 1px solid var(--btn-border); background: var(--card);
     color: var(--page-text); cursor: pointer;
+    box-shadow: 0 0 10px var(--btn-glow, rgba(0, 0, 0, 0));
   }
-  #switch button.active { background: var(--amber); color: #1a0e00; border-color: var(--amber); font-weight: 700;
-    box-shadow: 0 0 12px rgba(255, 179, 0, .45); }
+  #switch button.active { background: var(--active-bg); color: var(--active-text); border-color: var(--active-bg); font-weight: 700;
+    box-shadow: 0 0 12px var(--active-glow); }
   #switch button.danger { flex: 0.7; }
-  #switch button.armed { background: #ff2e63; border-color: #ff2e63; color: #fff; }
+  #switch button.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
   #hint { width: 100%; max-width: 420px; color: var(--muted); font-size: 12px;
     text-align: center; margin-top: 8px; }
 
   /* --- result overlay --- */
   #result {
-    position: fixed; inset: 0; background: rgba(10, 10, 18, .92);
+    position: fixed; inset: 0; background: var(--overlay-bg);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     z-index: 20; text-align: center; padding: 20px;
   }
@@ -847,7 +880,7 @@
     var t = TEXTURES.filter(function (x) { return x.id === texId; })[0] || TEXTURES[0];
     $('board').style.backgroundImage = 'url(' + t.file + ')';
     $('texture-name').textContent = texName(t);
-    $('game').setAttribute('data-tex', t.id);
+    document.documentElement.setAttribute('data-tex', t.id);
   }
   $('btn-texture').addEventListener('click', function () {
     var i = TEXTURES.findIndex(function (t) { return t.id === texId; });
