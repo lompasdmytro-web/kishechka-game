@@ -1003,6 +1003,8 @@
     muted = !muted;
     try { if (window.localStorage) localStorage.setItem('kishechka-sound', muted ? 'off' : 'on'); } catch (e) {}
     paintSoundBtn();
+    // Clicking the speaker is a gesture too — unmuting starts the music.
+    musicStarted = true;
     applyMusic();
     if (!muted) sfx('click');
   });
@@ -1010,10 +1012,13 @@
   /* Theme music: start on the first user gesture (autoplay is
      blocked before one), loop while the game is open, follow mute.
      The track starts at ~10 s, not 0 (the intro is quiet).
-     Fixes: if the first play() fails because the 3.1 MB file is not
-     buffered yet, retry when it can play; when the tab / Web App is
-     backgrounded the WebView pauses the audio, so resume it when
-     the page becomes visible again. */
+     Fixes: the first play() can fail (file not buffered yet, or the
+     WebView only counts a click as a valid activation while the
+     pointerdown fired first) — so do NOT rely on a single once-only
+     attempt. Every gesture retries the play until the audio is
+     actually playing. When the tab / Web App is backgrounded the
+     WebView pauses the audio, so resume it when the page becomes
+     visible again. */
   var musicStarted = false;
   var musicSeeked = false;
   function applyMusic() {
@@ -1026,15 +1031,21 @@
       musicSeeked = true;
       try { a.currentTime = 10; } catch (e) {}
     }
-    try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    // play() on an already-playing element is a no-op, but check
+    // paused so a failed first attempt is retried, not re-issued
+    // while it is already running.
+    if (a.paused) {
+      try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
   }
-  function startMusicOnce() {
-    if (musicStarted) return;
+  function ensureMusic() {
+    // Every user gesture is a chance to start the music. The first
+    // play() can fail, so retry on each gesture until it plays.
     musicStarted = true;
     applyMusic();
   }
   ['pointerdown', 'touchstart', 'click'].forEach(function (ev) {
-    document.addEventListener(ev, startMusicOnce, { once: true, passive: true });
+    document.addEventListener(ev, ensureMusic, { passive: true });
   });
   (function () {
     var a = $('theme-music');
@@ -1070,7 +1081,7 @@
       try { if (window.localStorage) localStorage.setItem(key, String(get())); } catch (e) {}
     });
   }
-  bindSlider('vol-music', function () { return musicVol; }, function (v) { musicVol = v; applyMusic(); }, 'kishechka-vol-music');
+  bindSlider('vol-music', function () { return musicVol; }, function (v) { musicVol = v; musicStarted = true; applyMusic(); }, 'kishechka-vol-music');
   bindSlider('vol-sfx', function () { return sfxVol; }, function (v) { sfxVol = v; }, 'kishechka-vol-sfx');
 
   // Static labels in the user's language.
