@@ -26,9 +26,49 @@
     --accent: #00f0ff;
     --wall: #00f0ff;
     --wall-edge: #b8fbff;
+    --wall-side1: #0090a8;
+    --wall-side2: #00596b;
+    --wall-glow: rgba(0, 240, 255, .95);
+    --wall-glow2: rgba(0, 240, 255, .45);
+    --grid-line: #000;
+    --ok-bg: rgba(255, 179, 0, .45);
+    --ok-border: rgba(255, 179, 0, .95);
+    --ok-glow: rgba(255, 179, 0, .55);
+    --goal-p-bg: rgba(0, 240, 255, .32);
+    --goal-p-border: rgba(0, 240, 255, .55);
+    --goal-h-bg: rgba(255, 46, 166, .32);
+    --goal-h-border: rgba(255, 46, 166, .55);
+    --frame-bg: #0a0a12;
+    --btn-border: rgba(0, 240, 255, .4);
+    --bubble-border: rgba(255, 46, 166, .45);
+    --bubble-glow: rgba(255, 46, 166, .12);
     --ok: #00f0ff;
     --her-ring: #c96f3f;
     --card: #12122a;
+  }
+  /* Marble theme: gold walls, light grid on the black marble, gold
+     hints, elegant gold accents on the fields and buttons. */
+  #game[data-tex="marble"] {
+    --wall: #e8c15a;
+    --wall-edge: #f5e0a0;
+    --wall-side1: #b8912f;
+    --wall-side2: #6b4d15;
+    --wall-glow: rgba(232, 193, 90, .9);
+    --wall-glow2: rgba(232, 193, 90, .4);
+    --grid-line: rgba(255, 255, 255, .32);
+    --ok-bg: rgba(232, 193, 90, .5);
+    --ok-border: rgba(232, 193, 90, .95);
+    --ok-glow: rgba(232, 193, 90, .55);
+    --goal-p-bg: rgba(0, 240, 255, .38);
+    --goal-p-border: rgba(0, 240, 255, .6);
+    --goal-h-bg: rgba(255, 46, 166, .38);
+    --goal-h-border: rgba(255, 46, 166, .6);
+    --frame-bg: #141414;
+    --btn-border: rgba(232, 193, 90, .55);
+    --bubble-border: rgba(232, 193, 90, .5);
+    --bubble-glow: rgba(232, 193, 90, .12);
+    --accent: #e8c15a;
+    --ok: #e8c15a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -53,23 +93,26 @@
   #hud .walls { color: var(--muted); }
   #hud .walls b { color: var(--page-text); }
   #turn { font-weight: 600; }
+  #btn-texture { background: var(--card); color: var(--page-text);
+    border: 1px solid var(--btn-border); border-radius: 8px;
+    font-size: 12px; padding: 3px 8px; cursor: pointer; }
 
   /* --- her reaction bubble --- */
   #bubble {
     width: 100%; max-width: 420px; min-height: 38px; margin-bottom: 8px;
-    background: var(--card); border: 1px solid var(--magenta-dim);
+    background: var(--card); border: 1px solid var(--bubble-border);
     border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 14px;
     display: flex; align-items: center; gap: 8px;
-    box-shadow: 0 0 12px rgba(255, 46, 166, .12);
+    box-shadow: 0 0 12px var(--bubble-glow);
   }
-  #bubble .cat-fig { width: 26px; height: 26px; border-radius: 50%;
-    background: #1a0f1e; border: 1.5px solid var(--her-ring); flex: none;
-    box-shadow: 0 0 8px rgba(255, 46, 166, .55); }
+  #bubble .cat-fig { width: 38px; height: 38px; border-radius: 10px;
+    object-fit: contain; flex: none;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .55)); }
   #bubble span { line-height: 1.3; }
 
   /* --- board --- */
   #board-wrap { width: 100%; max-width: 420px; box-sizing: border-box;
-    padding: 22px 14px 14px; background: #0a0a12; border-radius: 16px; }
+    padding: 22px 14px 14px; background: var(--frame-bg); border-radius: 16px; }
   #board {
     position: relative; width: 100%; aspect-ratio: 11 / 14;
     border-radius: 10px; overflow: visible;
@@ -84,19 +127,27 @@
     grid-template-columns: repeat(11, 1fr);
     grid-template-rows: repeat(14, 1fr);
   }
-  .cell { border: 1px solid #000; }
-  .cell.ok { background: rgba(255, 179, 0, .45); cursor: pointer;
-    box-shadow: inset 0 0 0 2px rgba(255, 179, 0, .95), 0 0 12px rgba(255, 179, 0, .55); }
-  .cell.goal-p { background: rgba(0, 240, 255, .32); box-shadow: inset 0 0 0 1px rgba(0, 240, 255, .55); }
-  .cell.goal-h { background: rgba(255, 46, 166, .32); box-shadow: inset 0 0 0 1px rgba(255, 46, 166, .55); }
+  .cell { border: 1px solid var(--grid-line); }
+  .cell.ok { background: var(--ok-bg); cursor: pointer;
+    box-shadow: inset 0 0 0 2px var(--ok-border), 0 0 12px var(--ok-glow); }
+  .cell.goal-p { background: var(--goal-p-bg); box-shadow: inset 0 0 0 1px var(--goal-p-border); }
+  .cell.goal-h { background: var(--goal-h-bg); box-shadow: inset 0 0 0 1px var(--goal-h-border); }
   .wall-slot { position: absolute; z-index: 3; cursor: pointer; pointer-events: none; }
   #board.wall-mode .wall-slot { pointer-events: auto; }
   .wall-slot.no { background: rgba(0, 0, 0, .12); }
   .wall-slot.armed { background: rgba(0, 240, 255, .85); border-radius: 3px; }
   .wall { position: absolute; z-index: 4; background: var(--wall);
     border: 1px solid var(--wall-edge); border-radius: 3px;
-    box-shadow: 0 0 12px rgba(0, 240, 255, .95), 0 0 24px rgba(0, 240, 255, .45),
+    box-shadow: 0 0 12px var(--wall-glow), 0 0 24px var(--wall-glow2),
       inset 0 0 6px rgba(255, 255, 255, .9), 0 2px 4px rgba(0, 0, 0, .5); pointer-events: none; }
+  /* Taller walls: a side face ~20% of a cell high, so the bar reads as
+     a raised wall, not a flat strip. Horizontal walls get the side
+     below them, vertical walls to their right. */
+  .wall.h::after, .wall.v::after { content: ''; position: absolute;
+    background: linear-gradient(180deg, var(--wall-side1), var(--wall-side2));
+    border-radius: 3px; box-shadow: 0 3px 6px rgba(0, 0, 0, .5); }
+  .wall.h::after { left: 0; top: 100%; width: 100%; height: 80%; }
+  .wall.v::after { top: 0; left: 100%; height: 100%; width: 140%; }
   .wall.ghost { opacity: .9; border: 2px dashed var(--ok); box-shadow: 0 0 12px rgba(0, 240, 255, .6); cursor: pointer; pointer-events: auto; background: rgba(0, 240, 255, .12); }
   .cell.ghost { background: rgba(255, 179, 0, .08); box-shadow: inset 0 0 0 2px rgba(255, 179, 0, .9); }
   #pawns-layer { position: absolute; inset: 0; pointer-events: none; }
@@ -114,7 +165,7 @@
   #switch { width: 100%; max-width: 420px; display: flex; gap: 8px; margin-top: 10px; }
   #switch button {
     flex: 1; padding: 13px 4px; font-size: 15px; border-radius: 12px;
-    border: 1px solid var(--cyan-dim); background: var(--card);
+    border: 1px solid var(--btn-border); background: var(--card);
     color: var(--page-text); cursor: pointer;
   }
   #switch button.active { background: var(--amber); color: #1a0e00; border-color: var(--amber); font-weight: 700;
@@ -154,8 +205,9 @@
     <div id="hud">
       <span id="turn">Твій хід</span>
       <span class="walls">🧱 <span id="walls">ти 15 · вона 15</span></span>
+      <button id="btn-texture" title="текстура дошки">🎨 <span id="texture-name">Футуристична</span></button>
     </div>
-    <div id="bubble"><svg class="cat-fig" viewBox="0 0 24 24"><use href="#cat-fig"/></svg><span id="bubble-text">мурр~ ну давай, ходи першим, сенпай</span></div>
+    <div id="bubble"><img class="cat-fig" src="./cat-cut.png" alt=""><span id="bubble-text">мурр~ ну давай, ходи першим, сенпай</span></div>
     <div id="board-wrap">
       <div id="board">
         <div id="cells"></div>
@@ -194,7 +246,8 @@
       wallConfirm: 'стіна стане між цими клітинками — натисни на неї ще раз, щоб поставити',
       win: 'Перемога! 🎉', loss: 'Кішечка виграла 😼', gaveup: 'Ти здався',
       moves: 'ходів: {n}', sent: 'результат надіслано боту',
-      hello: 'мурр~ ну давай, ходи першим, сенпай'
+      hello: 'мурр~ ну давай, ходи першим, сенпай',
+      texCyber: 'Футуристична', texMarble: 'Мармур'
     },
     ru: {
       title: 'Стены',
@@ -205,7 +258,8 @@
       wallConfirm: 'стена встанет между этими клетками — нажми на неё ещё раз, чтобы поставить',
       win: 'Победа! 🎉', loss: 'Кишечка выиграла 😼', gaveup: 'Ты сдался',
       moves: 'ходов: {n}', sent: 'результат отправлен боту',
-      hello: 'мурр~ ну давай, ходи первым, сенпай'
+      hello: 'мурр~ ну давай, ходи первым, сенпай',
+      texCyber: 'Футуристичная', texMarble: 'Мрамор'
     },
     en: {
       title: 'Walls',
@@ -216,7 +270,8 @@
       wallConfirm: 'the wall will sit between these cells — tap it again to place it',
       win: 'You win! 🎉', loss: 'Kishechka wins 😼', gaveup: 'You gave up',
       moves: 'moves: {n}', sent: 'result sent to the bot',
-      hello: 'murr~ come on, you move first, senpai'
+      hello: 'murr~ come on, you move first, senpai',
+      texCyber: 'Futuristic', texMarble: 'Marble'
     },
     pl: {
       title: 'Ściany',
@@ -227,7 +282,8 @@
       wallConfirm: 'mur stanie między tymi polami — stuknij go jeszcze raz, żeby postawić',
       win: 'Wygrana! 🎉', loss: 'Kisheczka wygrywa 😼', gaveup: 'Poddałeś się',
       moves: 'ruchy: {n}', sent: 'wynik wysłany do bota',
-      hello: 'murr~ no dawaj, ruszasz pierwszy, senpai'
+      hello: 'murr~ no dawaj, ruszasz pierwszy, senpai',
+      texCyber: 'Futurystyczna', texMarble: 'Marmur'
     }
   };
   var REACTIONS = {
@@ -292,6 +348,7 @@
   var pendingWall = null; // {o, r, c} armed by the first tap, placed by the second
   var busy = false; // her turn in progress
   var over = false;
+  var sentResult = false, finalResult = null, finalSurrendered = false;
   // Deliberate taunt state (page-level, not in the search state):
   // tauntLeft = taunt moves remaining (at most TAUNT_MAX_MOVES per
   // game), tauntDir = the direction she shuffles (+1 right, -1
@@ -394,7 +451,7 @@
     Object.keys(state.hWalls).forEach(function (k) {
       var parts = k.split(',');
       var el = document.createElement('div');
-      el.className = 'wall';
+      el.className = 'wall h';
       el.style.left = (+parts[1] / COLS * 100) + '%';
       el.style.top = (+parts[0] / ROWS * 100 - 0.9) + '%';
       el.style.width = (2 / COLS * 100) + '%';
@@ -404,7 +461,7 @@
     Object.keys(state.vWalls).forEach(function (k) {
       var parts = k.split(',');
       var el = document.createElement('div');
-      el.className = 'wall';
+      el.className = 'wall v';
       el.style.left = (+parts[1] / COLS * 100 - 0.65) + '%';
       el.style.top = (+parts[0] / ROWS * 100) + '%';
       el.style.width = '1.3%';
@@ -608,6 +665,7 @@
   }
   function endGame(result, surrendered) {
     over = true;
+    finalResult = result; finalSurrendered = surrendered;
     render();
     $('result-title').textContent =
       result === 'win' ? S.win : surrendered ? S.gaveup : S.loss;
@@ -617,19 +675,36 @@
     haptic(result === 'win' ? 'ok' : 'error');
     setTimeout(function () { sendResult(result, surrendered); }, 1600);
   }
-  function sendResult(result, surrendered) {
+  function sendResult(result, surrendered, exited) {
+    if (sentResult) return;
+    sentResult = true;
     var payload = {
       v: 1, result: result, difficulty: level,
-      moves: state.moves, surrendered: surrendered,
+      moves: state.moves, surrendered: surrendered, exited: !!exited,
       game: gameId, initData: tg ? tg.initData || '' : ''
     };
     if (tg && tg.sendData) {
-      tg.sendData(JSON.stringify(payload));
+      try { tg.sendData(JSON.stringify(payload)); } catch (e) {}
     } else {
       // Outside Telegram (local testing): show the payload.
       $('result-sub').textContent = JSON.stringify(payload);
     }
   }
+  /* Exiting mid-game is a loss, not a session reset: if the page is
+     closed while a game is in progress (at least one move made and
+     no result sent yet), report a loss. If the game already ended
+     but the result is still in its 1.6 s delay, send the real
+     result instead. Best-effort: sendData during unload is not
+     guaranteed on every client, but it is the only channel. */
+  function onExit() {
+    if (sentResult) return;
+    if (over && finalResult) { sendResult(finalResult, finalSurrendered, false); return; }
+    if (over) return;
+    if (!state || !state.moves || state.moves <= 0) return;
+    sendResult('loss', true, true);
+  }
+  window.addEventListener('beforeunload', onExit);
+  document.addEventListener('pagehide', onExit);
 
   /* --- bottom switch --- */
   $('btn-move').addEventListener('click', function () {
@@ -680,12 +755,38 @@
       }
     } catch (e) {}
   }
+  // Board textures: futuristic (default) and marble. The choice is
+  // remembered in localStorage, so it survives reloads.
+  var TEXTURES = [
+    { id: 'cyber', file: './board-cyberpunk-user.jpg', nameKey: 'texCyber' },
+    { id: 'marble', file: './board-marble.jpg', nameKey: 'texMarble' }
+  ];
+  var texId = 'cyber';
+  try {
+    var saved = window.localStorage && localStorage.getItem('kishechka-board-tex');
+    if (saved && TEXTURES.some(function (t) { return t.id === saved; })) texId = saved;
+  } catch (e) { /* private mode: stay on the default */ }
+  function texName(t) { return S[t.nameKey] || t.id; }
+  function applyTexture() {
+    var t = TEXTURES.filter(function (x) { return x.id === texId; })[0] || TEXTURES[0];
+    $('board').style.backgroundImage = 'url(' + t.file + ')';
+    $('texture-name').textContent = texName(t);
+    $('game').setAttribute('data-tex', t.id);
+  }
+  $('btn-texture').addEventListener('click', function () {
+    var i = TEXTURES.findIndex(function (t) { return t.id === texId; });
+    texId = TEXTURES[(i + 1) % TEXTURES.length].id;
+    try { if (window.localStorage) localStorage.setItem('kishechka-board-tex', texId); } catch (e) {}
+    applyTexture();
+  });
+
   // Static labels in the user's language.
   document.title = S.title;
   $('btn-move').textContent = S.move;
   $('btn-wall').textContent = S.wall;
   $('btn-giveup').textContent = S.giveup;
   $('hint').textContent = S.hint;
+  applyTexture();
   // Single mode: straight into the game, no picker. The player moves first.
   say(S.hello);
   render();
